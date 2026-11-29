@@ -111,7 +111,7 @@ Run the existing Node helper tests from the repository root:
 npm test
 ```
 
-These cover application logging, form helpers, session authentication, and external-application helpers. The external-application tests report when their optional Playwright browser pass is skipped; the pure helper checks still run.
+These cover application logging, form helpers, session authentication, and external-application helpers. The external-application tests report their optional browser pass as a skipped test when Playwright or Chrome is unavailable; the pure helper checks still run. The browser pass uses a temporary PDF fixture, so it does not need a personal resume.
 
 ## Troubleshooting
 

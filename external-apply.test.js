@@ -4,28 +4,12 @@
  * so the field-filling path is exercised without touching a live employer site.
  */
 const assert = require('assert');
+const { test } = require('node:test');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 const { atsKind, answerFor, SUCCESS_RE, SUBMIT_RE } = require('./external-apply');
 
-// ---- ATS classification: account-required portals must never be attempted ----
-for (const url of [
-  'https://acme.wd1.myworkdayjobs.com/en-US/careers/job/Engineer',
-  'https://acme.taleo.net/careersection/jobdetail.ftl',
-  'https://careers.icims.com/jobs/1234',
-  'https://performancemanager.successfactors.eu/apply',
-]) assert.strictEqual(atsKind(url), 'account', `must skip account portal: ${url}`);
-
-for (const url of [
-  'https://boards.greenhouse.io/acme/jobs/4001',
-  'https://jobs.lever.co/acme/abc-123/apply',
-  'https://acme.freshteam.com/jobs/xyz',
-  'https://acme.keka.com/careers/jobdetails/1',
-  'https://careers.acme.com/apply',
-]) assert.strictEqual(atsKind(url), 'form', `must attempt real form: ${url}`);
-
-assert.strictEqual(atsKind('https://www.linkedin.com/jobs/view/123'), 'deadend');
-assert.strictEqual(atsKind('about:blank'), 'unknown');
-
-// ---- answer bank ----
 const CV = {
   name: 'Ankit Baghel', email: 'a@b.com', phone: '99999', location: 'Bengaluru',
   currentRole: 'Software Engineer', company: 'Acme', noticePeriod: '15 days',
@@ -35,39 +19,64 @@ const CV = {
   country: 'India', state: 'Karnataka', postalCode: '560001', nationality: 'Indian',
   citizenship: 'Indian', sponsorship: 'No', cgpa: '8.8', graduationYear: '2025',
 };
-assert.strictEqual(answerFor('First Name', CV), 'Ankit');
-assert.strictEqual(answerFor('Last Name', CV), 'Baghel');
-assert.strictEqual(answerFor('Full Name', CV), 'Ankit Baghel');
-assert.strictEqual(answerFor('Name *', CV), 'Ankit Baghel');
-// "Email address" must not fall through to the location/address answer
-assert.strictEqual(answerFor('Email address *', CV), 'a@b.com');
-assert.strictEqual(answerFor('Current CTC (LPA)', CV), '10');
-assert.strictEqual(answerFor('Expected CTC', CV), '20');
-assert.strictEqual(answerFor('Notice period', CV), '15 days');
-assert.strictEqual(answerFor('LinkedIn Profile URL', CV), 'li/x');
-assert.strictEqual(answerFor('Total years of experience', CV), '2');
-assert.strictEqual(answerFor('Current city', CV), 'Bengaluru');
-assert.strictEqual(answerFor('ctl00$ddl_country', CV), 'India');
-assert.strictEqual(answerFor('What is your CGPA?', CV), '8.8');
-assert.ok(answerFor('Why do you want to join us?', CV).includes('Ankit Baghel'));
-assert.strictEqual(answerFor('Favourite colour', CV), '', 'unknown fields stay empty, never guessed');
 
-// ---- submit / success matching ----
-for (const t of ['Submit', 'Submit Application', 'Apply Now', 'Send Application'])
-  assert.ok(SUBMIT_RE.test(t), `should be a submit button: ${t}`);
-for (const t of ['Back', 'Save draft', 'Cancel', 'Apply filters'])
-  assert.ok(!SUBMIT_RE.test(t), `must NOT be treated as submit: ${t}`);
+test('ATS classification identifies account and public-form portals', () => {
+  for (const url of [
+    'https://acme.wd1.myworkdayjobs.com/en-US/careers/job/Engineer',
+    'https://acme.taleo.net/careersection/jobdetail.ftl',
+    'https://careers.icims.com/jobs/1234',
+    'https://performancemanager.successfactors.eu/apply',
+  ]) assert.strictEqual(atsKind(url), 'account', `must skip account portal: ${url}`);
 
-for (const t of ['Thank you for applying!', 'Your application has been received.', 'We have received your application'])
-  assert.ok(SUCCESS_RE.test(t), `should confirm success: ${t}`);
-for (const t of ['Please fill all required fields', 'Application form', 'Error submitting'])
-  assert.ok(!SUCCESS_RE.test(t), `must NOT read as success: ${t}`);
+  for (const url of [
+    'https://boards.greenhouse.io/acme/jobs/4001',
+    'https://jobs.lever.co/acme/abc-123/apply',
+    'https://acme.freshteam.com/jobs/xyz',
+    'https://acme.keka.com/careers/jobdetails/1',
+    'https://careers.acme.com/apply',
+  ]) assert.strictEqual(atsKind(url), 'form', `must attempt real form: ${url}`);
+
+  assert.strictEqual(atsKind('https://www.linkedin.com/jobs/view/123'), 'deadend');
+  assert.strictEqual(atsKind('about:blank'), 'unknown');
+});
+
+test('answer matching uses known facts and leaves unknown fields empty', () => {
+  assert.strictEqual(answerFor('First Name', CV), 'Ankit');
+  assert.strictEqual(answerFor('Last Name', CV), 'Baghel');
+  assert.strictEqual(answerFor('Full Name', CV), 'Ankit Baghel');
+  assert.strictEqual(answerFor('Name *', CV), 'Ankit Baghel');
+  // "Email address" must not fall through to the location/address answer
+  assert.strictEqual(answerFor('Email address *', CV), 'a@b.com');
+  assert.strictEqual(answerFor('Current CTC (LPA)', CV), '10');
+  assert.strictEqual(answerFor('Expected CTC', CV), '20');
+  assert.strictEqual(answerFor('Notice period', CV), '15 days');
+  assert.strictEqual(answerFor('LinkedIn Profile URL', CV), 'li/x');
+  assert.strictEqual(answerFor('Total years of experience', CV), '2');
+  assert.strictEqual(answerFor('Current city', CV), 'Bengaluru');
+  assert.strictEqual(answerFor('ctl00$ddl_country', CV), 'India');
+  assert.strictEqual(answerFor('What is your CGPA?', CV), '8.8');
+  assert.ok(answerFor('Why do you want to join us?', CV).includes('Ankit Baghel'));
+  assert.strictEqual(answerFor('Favourite colour', CV), '', 'unknown fields stay empty, never guessed');
+});
+
+test('submit and success detection reject unrelated text', () => {
+  for (const t of ['Submit', 'Submit Application', 'Apply Now', 'Send Application'])
+    assert.ok(SUBMIT_RE.test(t), `should be a submit button: ${t}`);
+  for (const t of ['Back', 'Save draft', 'Cancel', 'Apply filters'])
+    assert.ok(!SUBMIT_RE.test(t), `must NOT be treated as submit: ${t}`);
+
+  for (const t of ['Thank you for applying!', 'Your application has been received.', 'We have received your application'])
+    assert.ok(SUCCESS_RE.test(t), `should confirm success: ${t}`);
+  for (const t of ['Please fill all required fields', 'Application form', 'Error submitting'])
+    assert.ok(!SUCCESS_RE.test(t), `must NOT read as success: ${t}`);
+});
 
 // ---- live browser pass over a local fake form ----
-(async () => {
+test('external application browser fixture', async (t) => {
   let chromium;
   try { ({ chromium } = require('playwright-core')); } catch (e) {
-    console.log('external-apply: pure checks passed (playwright not available, skipped browser pass)');
+    if (e.code !== 'MODULE_NOT_FOUND') throw e;
+    t.skip('playwright-core is not installed');
     return;
   }
   const form = `<!doctype html><meta charset=utf-8><body><form>
@@ -89,12 +98,16 @@ for (const t of ['Please fill all required fields', 'Application form', 'Error s
   </form></body>`;
 
   const browser = await chromium.launch({ channel: 'chrome' }).catch(() => null);
-  if (!browser) { console.log('external-apply: pure checks passed (no Chrome, skipped browser pass)'); return; }
-  const page = await browser.newPage();
+  if (!browser) { t.skip('Google Chrome is not available'); return; }
+  let fixtureDir;
   try {
+    fixtureDir = fs.mkdtempSync(path.join(os.tmpdir(), 'external-apply-test-'));
+    const resumePath = path.join(fixtureDir, 'fixture-resume.pdf');
+    fs.writeFileSync(resumePath, '%PDF-1.4\n%%EOF\n');
+    const page = await browser.newPage();
     await page.setContent(form);
     const mod = require('./external-apply');
-    const res = await mod.fillFieldsForTest(page, CV, require('./config').resumePath);
+    const res = await mod.fillFieldsForTest(page, CV, resumePath);
     const val = (sel) => page.inputValue(sel);
     assert.strictEqual(await val('#fn'), 'Ankit');
     assert.strictEqual(await val('#em'), 'a@b.com');
@@ -110,5 +123,6 @@ for (const t of ['Please fill all required fields', 'Application form', 'Error s
     console.log('external-apply: all checks passed (including live form fill)');
   } finally {
     await browser.close().catch(() => {});
+    if (fixtureDir) fs.rmSync(fixtureDir, { recursive: true, force: true });
   }
-})().catch((e) => { console.error('external-apply TEST FAILED:', e.message); process.exit(1); });
+});
