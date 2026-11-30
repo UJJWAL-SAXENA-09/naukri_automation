@@ -10,6 +10,7 @@
     "test": "node --test",
     "session:export": "node export-session-snapshots.js",
     "apply:all": "node auto-apply-all.js",
+    "apply:all:preview": "node auto-apply-all.js --dry-run",
     "apply:naukri": "node auto-apply-runner.js naukri --live",
     "apply:wellfound": "node auto-apply-runner.js wellfound --live",
     "apply:naukri:preview": "node auto-apply-runner.js naukri",
