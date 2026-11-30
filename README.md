@@ -113,6 +113,8 @@ npm test
 
 These cover application logging, form helpers, session authentication, and external-application helpers. The external-application tests report their optional browser pass as a skipped test when Playwright or Chrome is unavailable; the pure helper checks still run. The browser pass uses a temporary PDF fixture, so it does not need a personal resume.
 
+The repository's `.gitattributes` keeps shell entrypoints on LF for Docker and macOS, and Windows command files on CRLF. Keep those attributes when editing deployment scripts across platforms; use `git diff --check` before committing changes.
+
 ## Troubleshooting
 
 | Problem | What to check |

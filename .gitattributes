@@ -1,0 +1,16 @@
+# Keep Unix shell entrypoints usable in Docker and macOS checkouts.
+* text=auto eol=lf
+*.sh text eol=lf
+
+# Native Windows command files.
+*.ps1 text eol=crlf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Binary documents and images are never normalized.
+*.pdf binary
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
