@@ -14,6 +14,14 @@
  */
 const path = require('path');
 const fs = require('fs');
+const { parseApplicationLimit } = require('./runner-args');
+let REQUESTED_MAX;
+try {
+  REQUESTED_MAX = parseApplicationLimit(process.argv.slice(2));
+} catch (error) {
+  console.error(error.message);
+  process.exit(2);
+}
 const { browserLaunchOptions } = require('./browser-options');
 const { restoreSessionSnapshot, saveSessionSnapshot } = require('./session-snapshot');
 const { sessionLooksLoggedOut } = require('./session-auth');
@@ -40,8 +48,6 @@ process.on('uncaughtException', (e) => console.log(`[${new Date().toLocaleString
 const SITE_ARG = process.argv[2];
 const LOGIN_MODE = process.argv.includes('login');
 const LIVE = process.argv.includes('--live');
-const requestedMaxArg = process.argv.find((arg) => /^--max-applications=\d+$/.test(arg));
-const REQUESTED_MAX = requestedMaxArg ? Number(requestedMaxArg.split('=')[1]) : null;
 // --scheduled marks a run started by a scheduler rather than by hand. Such runs wait
 // a random 0-14 minutes before starting so applications do not always begin at the
 // exact same second.
