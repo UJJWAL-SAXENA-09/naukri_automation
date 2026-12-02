@@ -21,3 +21,18 @@ test('application limits parse independently of browser dependencies', () => {
   assert.throws(() => parseApplicationLimit(['--max-applications', '5']), /--max-applications must be a positive safe integer/);
   assert.throws(() => parseApplicationLimit(['--max-applications=5', '--max-applications=6']), /only once/);
 });
+
+test('invalid combined-run caps are rejected before starting either site', () => {
+  for (const args of [
+    ['--max-applications=0'],
+    ['--max-applications=-1'],
+    ['--max-applications', '5'],
+    ['--max-applications=5', '--max-applications=6'],
+  ]) {
+    const result = spawnSync(process.execPath, [path.join(__dirname, 'auto-apply-all.js'), '--dry-run', ...args], { encoding: 'utf8', timeout: 5000 });
+    assert.equal(result.status, 2, result.stderr);
+    assert.match(result.stderr, /--max-applications/);
+    assert.doesNotMatch(result.stdout, /Running Naukri|=== NAUKRI|=== WELLFOUND/);
+    assert.doesNotMatch(result.stderr, /finished with exit code|Cannot find module/);
+  }
+});

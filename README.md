@@ -90,7 +90,7 @@ Use the explicit preview command when checking a new profile or changing filters
 
 For a visible Naukri preview capped at five applications, use `npm run apply:naukri:preview -- --show --max-applications=5`. The existing `apply:naukri` and `apply:wellfound` shortcuts remain live; use their `:preview` counterparts to try changes without submitting.
 
-The optional `--max-applications=N` cap requires a positive integer in `=N` form. Invalid values and duplicate caps are rejected before browser setup; existing per-site daily limits still apply.
+The optional `--max-applications=N` cap requires a positive integer in `=N` form. Both single-site and combined commands reject invalid values and duplicate caps with exit code 2 before browser setup. The combined command validates the shared cap before starting either site runner. Existing per-site daily limits still apply.
 
 ## Scheduling
 

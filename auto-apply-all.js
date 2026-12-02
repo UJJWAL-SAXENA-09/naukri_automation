@@ -13,6 +13,7 @@
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
+const { parseApplicationLimit } = require('./runner-args');
 
 const repoDir = __dirname;
 const envFile = path.join(repoDir, '.env');
@@ -32,6 +33,14 @@ const forceLive = inputArgs.includes('--live');
 const forceDryRun = inputArgs.includes('--dry-run');
 if (forceLive && forceDryRun) {
   console.error('Choose either --live or --dry-run, not both.');
+  process.exit(2);
+}
+
+// Reject an invalid shared cap once, before reading private config or starting either site.
+try {
+  parseApplicationLimit(inputArgs);
+} catch (error) {
+  console.error(error.message);
   process.exit(2);
 }
 
