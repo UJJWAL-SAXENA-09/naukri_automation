@@ -20,6 +20,19 @@ const envFile = path.join(repoDir, '.env');
 const sites = ['naukri', 'wellfound'];
 const inputArgs = process.argv.slice(2);
 
+if (inputArgs.includes('--help') || inputArgs.includes('-h')) {
+  console.log(`Usage: node auto-apply-all.js [options]
+
+Runs Naukri and Wellfound sequentially. Without a mode flag, AUTO_APPLY_LIVE
+in the local .env selects preview (0) or live submissions (1).
+  --dry-run              Preview both sites without submitting.
+  --live                 Submit applications on both sites.
+  --max-applications=N   Positive per-site run cap; daily limits still apply.
+  --show                 Show browser windows during the run.
+  -h, --help             Show help without reading config or starting a site.`);
+  process.exit(0);
+}
+
 function localEnvValue(name) {
   if (!fs.existsSync(envFile)) return '';
   const line = fs.readFileSync(envFile, 'utf8')

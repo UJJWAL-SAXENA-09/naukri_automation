@@ -73,6 +73,8 @@ To run Naukri and Wellfound together in preview mode:
 npm run apply:all:preview -- --show --max-applications=5
 ```
 
+For combined-run options, use `npm run apply:all -- --help`. Help works before browser dependencies or private configuration are set up and exits without starting a site runner.
+
 ### Choosing a run mode
 
 | Command | Mode |
